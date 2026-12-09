@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="sr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101522">
+  <title>Regex u MPDKA</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #e8edf7;
+      background: #101522;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --panel: #171f30;
+      --line: #2a354a;
+      --muted: #9aa8bf;
+      --accent: #73e0c1;
+      --blue: #9ab9ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(80, 119, 190, .16), transparent 38rem),
+        var(--background, #101522);
+    }
+
+    main { width: min(1120px, calc(100% - 36px)); margin: 0 auto; padding: 48px 0 64px; }
+    header { margin-bottom: 28px; }
+    .eyebrow { color: var(--accent); font-size: .75rem; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 9px 0; font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -.055em; }
+    header p { max-width: 690px; margin: 0; color: var(--muted); line-height: 1.65; }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(23, 31, 48, .92);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .16);
+    }
+
+    .input-panel { padding: 22px; }
+    label { display: block; margin-bottom: 10px; font-size: .9rem; font-weight: 700; }
+    .input-row { display: flex; gap: 10px; }
+    input {
+      min-width: 0;
+      flex: 1;
+      padding: 13px 15px;
+      border: 1px solid #3a4760;
+      border-radius: 9px;
+      outline: none;
+      background: #111827;
+      color: #f3f6fc;
+      font: 500 1rem ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(115, 224, 193, .12); }
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 0 20px;
+      background: var(--accent);
+      color: #10211e;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.07); }
+    button:focus-visible, .example:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+    .hint { margin: 12px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.6; }
+    code { color: #c4d2ec; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 15px; }
+    .examples span { margin-right: 2px; color: var(--muted); font-size: .8rem; }
+    .example {
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: transparent;
+      color: var(--blue);
+      font: .8rem ui-monospace, SFMono-Regular, Consolas, monospace;
+      cursor: pointer;
+    }
+    .error { min-height: 1.3em; margin: 10px 0 0; color: #ff9a9a; font-size: .88rem; }
+
+    #results { display: none; margin-top: 22px; }
+    #results.visible { display: block; }
+    .summary { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 14px; }
+    .badge { padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; color: #c5d0e3; font-size: .82rem; }
+    .badge strong { color: var(--accent); }
+    .result-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(270px, .8fr); gap: 14px; }
+    .result-panel { min-width: 0; padding: 18px; }
+    .result-panel h2 { margin: 0 0 14px; font-size: 1rem; }
+    .diagram-wrap { overflow: auto; min-height: 260px; }
+    svg { display: block; min-width: 100%; }
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+    th, td { padding: 10px 9px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 650; }
+    td:first-child, th:first-child { text-align: left; }
+    .start-mark { color: var(--accent); }
+    .final-mark { color: #f3c878; }
+    .test-row { display: flex; gap: 9px; margin-top: 14px; }
+    .test-row input { font-size: .88rem; }
+    .test-row button { padding: 0 14px; background: #a9c2ff; color: #14203a; font-size: .84rem; }
+    #test-result { min-height: 1.4em; margin: 9px 0 0; font-size: .85rem; }
+    .accepted { color: var(--accent); }
+    .rejected { color: #ff9a9a; }
+    .empty-note { color: var(--muted); font-size: .86rem; }
+
+    @media (max-width: 760px) {
+      main { width: min(100% - 24px, 600px); padding-top: 32px; }
+      .result-grid { grid-template-columns: 1fr; }
+      .input-panel { padding: 17px; }
+    }
+    @media (max-width: 480px) {
+      .input-row { flex-direction: column; }
+      .input-row button { min-height: 44px; }
+      .test-row { flex-direction: column; }
+      .test-row button { min-height: 40px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">Teorija automata · alat za učenje</div>
+      <h1>Regex <span style="color: var(--accent)">→</span> MPDKA</h1>
+      <p>Unesite regularni izraz i pogledajte njegov minimalni potpuni deterministički konačni automat, prikazan kao dijagram i tabela prelaza.</p>
+    </header>
+
+    <section class="panel input-panel" aria-labelledby="input-title">
+      <label id="input-title" for="regex-input">Regularni izraz</label>
+      <div class="input-row">
+        <input id="regex-input" type="text" value="(a|b)*abb" spellcheck="false" autocomplete="off" aria-describedby="syntax-hint">
+        <button id="convert-button" type="button">Napravi automat</button>
+      </div>
+      <p class="hint" id="syntax-hint">
+        Podržano: <code>|</code> (unija), spajanje, <code>*</code> (Klinijeva zvezda), zagrade,
+        <code>ε</code> (prazna reč), <code>∅</code> (prazan jezik) i <code>\</code> za escape specijalnog znaka.
+        Razmaci se ignorišu; svaki Unicode znak je jedan simbol.
+      </p>
+      <div class="examples" aria-label="Primeri regularnih izraza">
+        <span>Primeri:</span>
+        <button class="example" type="button" data-regex="(a|b)*abb">(a|b)*abb</button>
+        <button class="example" type="button" data-regex="a(b|c)*">a(b|c)*</button>
+        <button class="example" type="button" data-regex="ε|ab">ε|ab</button>
+      </div>
+      <p class="error" id="error-message" role="alert"></p>
+    </section>
+
+    <section id="results" aria-live="polite">
+      <div class="summary" id="summary"></div>
+      <div class="result-grid">
+        <section class="panel result-panel">
+          <h2>Dijagram stanja</h2>
+          <div class="diagram-wrap" id="diagram"></div>
+        </section>
+        <section class="panel result-panel">
+          <h2>Tabela prelaza</h2>
+          <div class="table-wrap" id="transition-table"></div>
+          <div class="test-row">
+            <input id="test-input" type="text" placeholder="Reč za proveru" aria-label="Reč za proveru">
+            <button id="test-button" type="button">Proveri reč</button>
+          </div>
+          <p id="test-result" aria-live="polite"></p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    class RegexParser {
+      constructor(source) {
+        this.tokens = Array.from(source).filter((character) => !/\s/u.test(character));
+        this.position = 0;
+      }
+
+      parse() {
+        if (this.tokens.length === 0) throw new Error("Unesite regularni izraz.");
+        const expression = this.parseUnion();
+        if (this.position !== this.tokens.length) {
+          throw new Error(`Neočekivan znak „${this.tokens[this.position]}“ na poziciji ${this.position + 1}.`);
+        }
+        return expression;
+      }
+
+      parseUnion() {
+        const alternatives = [this.parseConcatenation()];
+        while (this.peek() === "|") {
+          this.position++;
+          alternatives.push(this.parseConcatenation());
+        }
+        return alternatives.length === 1 ? alternatives[0] : { type: "union", parts: alternatives };
+      }
+
+      parseConcatenation() {
+        const parts = [];
+        while (this.position < this.tokens.length && this.peek() !== ")" && this.peek() !== "|") {
+          parts.push(this.parseRepetition());
+        }
+        if (parts.length === 0) throw new Error("Nedostaje izraz pre ili posle operatora „|“ ili unutar zagrada.");
+        return parts.length === 1 ? parts[0] : { type: "concat", parts };
+      }
+
+      parseRepetition() {
+        let expression = this.parseAtom();
+        while (this.peek() === "*") {
+          this.position++;
+          expression = { type: "star", expression };
+        }
+        return expression;
+      }
+
+      parseAtom() {
+        const character = this.peek();
+        if (character === undefined) throw new Error("Nedostaje simbol ili izraz u zagradama.");
+        this.position++;
+        if (character === "(") {
+          const expression = this.parseUnion();
+          if (this.peek() !== ")") throw new Error("Nedostaje zatvorena zagrada „)“.");
+          this.position++;
+          return expression;
+        }
+        if (character === ")") throw new Error("Zatvorena zagrada nema odgovarajuću otvorenu zagradu.");
+        if (character === "*") throw new Error("Operator „*“ mora da sledi posle simbola ili zagrade.");
+        if (character === "\\") {
+          if (this.position >= this.tokens.length) throw new Error("Znak „\\“ na kraju izraza nema znak za escape.");
+          return { type: "symbol", value: this.tokens[this.position++] };
+        }
+        if (character === "ε") return { type: "epsilon" };
+        if (character === "∅") return { type: "empty" };
+        if (character === "|" ) throw new Error("Nedostaje izraz pre operatora „|“.");
+        return { type: "symbol", value: character };
+      }
+
+      peek() { return this.tokens[this.position]; }
+    }
+
+    function buildNfa(expression) {
+      let nextState = 0;
+      const transitions = new Map();
+      const epsilon = new Map();
+      const newState = () => {
+        const state = nextState++;
+        transitions.set(state, new Map());
+        epsilon.set(state, new Set());
+        return state;
+      };
+      const addEdge = (from, symbol, to) => {
+        if (!transitions.get(from).has(symbol)) transitions.get(from).set(symbol, new Set());
+        transitions.get(from).get(symbol).add(to);
+      };
+      const compile = (node) => {
+        const start = newState();
+        const end = newState();
+        if (node.type === "symbol") addEdge(start, node.value, end);
+        else if (node.type === "epsilon") epsilon.get(start).add(end);
+        else if (node.type === "concat") {
+          let previous = start;
+          node.parts.forEach((part) => {
+            const fragment = compile(part);
+            epsilon.get(previous).add(fragment.start);
+            previous = fragment.end;
+          });
+          epsilon.get(previous).add(end);
+        } else if (node.type === "union") {
+          node.parts.forEach((part) => {
+            const fragment = compile(part);
+            epsilon.get(start).add(fragment.start);
+            epsilon.get(fragment.end).add(end);
+          });
+        } else if (node.type === "star") {
+          const fragment = compile(node.expression);
+          epsilon.get(start).add(end);
+          epsilon.get(start).add(fragment.start);
+          epsilon.get(fragment.end).add(fragment.start);
+          epsilon.get(fragment.end).add(end);
+        }
+        return { start, end };
+      };
+      const fragment = compile(expression);
+      return { transitions, epsilon, start: fragment.start, accept: fragment.end };
+    }
+
+    function determinize(nfa) {
+      const alphabet = Array.from(new Set(
+        Array.from(nfa.transitions.values()).flatMap((edges) => Array.from(edges.keys()))
+      )).sort((a, b) => a.localeCompare(b));
+      const closure = (states) => {
+        const result = new Set(states);
+        const stack = Array.from(states);
+        while (stack.length) {
+          const state = stack.pop();
+          nfa.epsilon.get(state).forEach((target) => {
+            if (!result.has(target)) {
+              result.add(target);
+              stack.push(target);
+            }
+          });
+        }
+        return result;
+      };
+      const keyOf = (states) => Array.from(states).sort((a, b) => a - b).join(",");
+      const startSet = closure([nfa.start]);
+      const sets = [startSet];
+      const indices = new Map([[keyOf(startSet), 0]]);
+      const transitions = [];
+      const accepting = new Set();
+      for (let index = 0; index < sets.length; index++) {
+        const states = sets[index];
+        transitions[index] = {};
+        if (states.has(nfa.accept)) accepting.add(index);
+        alphabet.forEach((symbol) => {
+          const moved = new Set();
+          states.forEach((state) => {
+            const targets = nfa.transitions.get(state).get(symbol);
+            if (targets) targets.forEach((target) => moved.add(target));
+          });
+          const destination = closure(moved);
+          const key = keyOf(destination);
+          if (!indices.has(key)) {
+            indices.set(key, sets.length);
+            sets.push(destination);
+          }
+          transitions[index][symbol] = indices.get(key);
+        });
+      }
+      return { alphabet, transitions, accepting, start: 0 };
+    }
+
+    function minimize(dfa) {
+      const stateCount = dfa.transitions.length;
+      let groups = [];
+      const accepting = Array.from(dfa.accepting);
+      const rejecting = Array.from({ length: stateCount }, (_, state) => state)
+        .filter((state) => !dfa.accepting.has(state));
+      if (accepting.length) groups.push(accepting);
+      if (rejecting.length) groups.push(rejecting);
+
+      let changed = true;
+      while (changed) {
+        changed = false;
+        const groupOf = [];
+        groups.forEach((group, groupIndex) => group.forEach((state) => { groupOf[state] = groupIndex; }));
+        const refined = [];
+        groups.forEach((group) => {
+          const buckets = new Map();
+          group.forEach((state) => {
+            const signature = dfa.alphabet.map((symbol) => groupOf[dfa.transitions[state][symbol]]).join(",");
+            if (!buckets.has(signature)) buckets.set(signature, []);
+            buckets.get(signature).push(state);
+          });
+          if (buckets.size > 1) changed = true;
+          refined.push(...buckets.values());
+        });
+        groups = refined;
+      }
+
+      const groupOf = [];
+      groups.forEach((group, groupIndex) => group.forEach((state) => { groupOf[state] = groupIndex; }));
+      const startGroup = groupOf[dfa.start];
+      const orderedGroups = [startGroup];
+      const newIndex = new Map([[startGroup, 0]]);
+      const transitions = [];
+      const acceptingStates = new Set();
+      for (let cursor = 0; cursor < orderedGroups.length; cursor++) {
+        const group = orderedGroups[cursor];
+        const representative = groups[group][0];
+        transitions[cursor] = {};
+        if (groups[group].some((state) => dfa.accepting.has(state))) acceptingStates.add(cursor);
+        dfa.alphabet.forEach((symbol) => {
+          const destinationGroup = groupOf[dfa.transitions[representative][symbol]];
+          if (!newIndex.has(destinationGroup)) {
+            newIndex.set(destinationGroup, orderedGroups.length);
+            orderedGroups.push(destinationGroup);
+          }
+          transitions[cursor][symbol] = newIndex.get(destinationGroup);
+        });
+      }
+      return { alphabet: dfa.alphabet, transitions, accepting: acceptingStates, start: 0 };
+    }
+
+    function escapeHtml(value) {
+      return value.replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function renderTable(dfa) {
+      const headings = dfa.alphabet.length
+        ? dfa.alphabet.map((symbol) => `<th scope="col">${escapeHtml(symbol)}</th>`).join("")
+        : '<th scope="col">—</th>';
+      const rows = dfa.transitions.map((row, state) => {
+        const marker = `${state === dfa.start ? '<span class="start-mark" aria-label="početno stanje">→ </span>' : ""}${dfa.accepting.has(state) ? '<span class="final-mark" aria-label="završno stanje">◎ </span>' : ""}q${state}`;
+        const cells = dfa.alphabet.length
+          ? dfa.alphabet.map((symbol) => `<td>q${row[symbol]}</td>`).join("")
+          : "<td>—</td>";
+        return `<tr><th scope="row">${marker}</th>${cells}</tr>`;
+      }).join("");
+      return `<table><thead><tr><th scope="col">Stanje</th>${headings}</tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function renderDiagram(dfa) {
+      const count = dfa.transitions.length;
+      const radius = Math.max(105, count * 30);
+      const centerX = radius + 70;
+      const centerY = radius + 98;
+      const nodeRadius = Math.max(24, Math.min(31, 45 - count));
+      const width = centerX * 2;
+      const height = centerY * 2;
+      const positions = Array.from({ length: count }, (_, state) => {
+        const angle = -Math.PI / 2 + (2 * Math.PI * state / count);
+        return { x: centerX + radius * Math.cos(angle), y: centerY + radius * Math.sin(angle) };
+      });
+      const grouped = new Map();
+      dfa.transitions.forEach((row, from) => {
+        dfa.alphabet.forEach((symbol) => {
+          const to = row[symbol];
+          const key = `${from}:${to}`;
+          if (!grouped.has(key)) grouped.set(key, { from, to, labels: [] });
+          grouped.get(key).labels.push(symbol);
+        });
+      });
+      let edges = "";
+      grouped.forEach(({ from, to, labels }) => {
+        const source = positions[from];
+        const target = positions[to];
+        const label = escapeHtml(labels.join(", "));
+        if (from === to) {
+          const loopY = Math.max(23, nodeRadius * 1.1);
+          edges += `<path d="M ${source.x - 12} ${source.y - nodeRadius + 5} C ${source.x - 48} ${source.y - loopY - 38}, ${source.x + 48} ${source.y - loopY - 38}, ${source.x + 12} ${source.y - nodeRadius + 5}" class="edge" marker-end="url(#arrow)"/><text x="${source.x}" y="${source.y - nodeRadius - 30}" class="edge-label" text-anchor="middle">${label}</text>`;
+        } else {
+          const dx = target.x - source.x;
+          const dy = target.y - source.y;
+          const length = Math.hypot(dx, dy) || 1;
+          const ux = dx / length;
+          const uy = dy / length;
+          const startX = source.x + ux * (nodeRadius + 3);
+          const startY = source.y + uy * (nodeRadius + 3);
+          const endX = target.x - ux * (nodeRadius + 7);
+          const endY = target.y - uy * (nodeRadius + 7);
+          const middleX = (startX + endX) / 2;
+          const middleY = (startY + endY) / 2 - 9;
+          const reverseExists = grouped.has(`${to}:${from}`);
+          if (reverseExists) {
+            const controlX = middleX - 9 + (-uy * 24);
+            const controlY = middleY + 9 + (ux * 24);
+            const labelX = (startX + 2 * controlX + endX) / 4;
+            const labelY = (startY + 2 * controlY + endY) / 4 - 5;
+            edges += `<path d="M ${startX} ${startY} Q ${controlX} ${controlY} ${endX} ${endY}" class="edge" marker-end="url(#arrow)"/><text x="${labelX}" y="${labelY}" class="edge-label" text-anchor="middle">${label}</text>`;
+          } else {
+            edges += `<path d="M ${startX} ${startY} L ${endX} ${endY}" class="edge" marker-end="url(#arrow)"/><text x="${middleX}" y="${middleY}" class="edge-label" text-anchor="middle">${label}</text>`;
+          }
+        }
+      });
+      const start = positions[dfa.start];
+      const startArrow = `<path d="M ${start.x - nodeRadius - 38} ${start.y} L ${start.x - nodeRadius - 4} ${start.y}" class="start-edge" marker-end="url(#start-arrow)"/>`;
+      const nodes = positions.map((position, state) => {
+        const isAccepting = dfa.accepting.has(state);
+        return `<g><circle cx="${position.x}" cy="${position.y}" r="${nodeRadius}" class="node${isAccepting ? " accepting" : ""}"/>${isAccepting ? `<circle cx="${position.x}" cy="${position.y}" r="${nodeRadius - 5}" class="accept-ring"/>` : ""}<text x="${position.x}" y="${position.y + 5}" class="node-label" text-anchor="middle">q${state}</text></g>`;
+      }).join("");
+      return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Dijagram automata sa ${count} stanja" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9ab9ff"/></marker>
+          <marker id="start-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#73e0c1"/></marker>
+        </defs>
+        <style>.edge{fill:none;stroke:#7185a6;stroke-width:1.6}.start-edge{stroke:#73e0c1;stroke-width:2}.edge-label{fill:#dce6f6;font:12px system-ui,sans-serif}.node{fill:#1b2940;stroke:#9ab9ff;stroke-width:2}.accepting{stroke:#f3c878}.accept-ring{fill:none;stroke:#f3c878;stroke-width:1.5}.node-label{fill:#f1f5fc;font:bold 13px system-ui,sans-serif}</style>
+        ${edges}${startArrow}${nodes}
+      </svg>`;
+    }
+
+    function convert() {
+      const error = document.getElementById("error-message");
+      const results = document.getElementById("results");
+      error.textContent = "";
+      try {
+        const ast = new RegexParser(document.getElementById("regex-input").value).parse();
+        const nfa = buildNfa(ast);
+        const dfa = minimize(determinize(nfa));
+        document.getElementById("summary").innerHTML =
+          `<span class="badge">Abeceda: <strong>${dfa.alphabet.length ? dfa.alphabet.map(escapeHtml).join(", ") : "∅"}</strong></span>` +
+          `<span class="badge">Broj stanja: <strong>${dfa.transitions.length}</strong></span>` +
+          `<span class="badge">Završna stanja: <strong>${Array.from(dfa.accepting).map((state) => `q${state}`).join(", ") || "nema"}</strong></span>` +
+          `<span class="badge">Početno stanje: <strong>q${dfa.start}</strong></span>`;
+        document.getElementById("diagram").innerHTML = renderDiagram(dfa);
+        document.getElementById("transition-table").innerHTML = renderTable(dfa);
+        document.getElementById("test-result").textContent = "";
+        document.getElementById("test-result").className = "";
+        document.getElementById("test-button").onclick = () => testWord(dfa);
+        document.getElementById("test-input").onkeydown = (event) => {
+          if (event.key === "Enter") testWord(dfa);
+        };
+        results.classList.add("visible");
+        results.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } catch (exception) {
+        error.textContent = exception instanceof Error ? exception.message : "Došlo je do greške pri obradi izraza.";
+        results.classList.remove("visible");
+      }
+    }
+
+    function testWord(dfa) {
+      const word = Array.from(document.getElementById("test-input").value);
+      const result = document.getElementById("test-result");
+      const outside = word.find((symbol) => !dfa.alphabet.includes(symbol));
+      if (outside !== undefined) {
+        result.textContent = `Simbol „${outside}“ nije u abecedi ovog automata.`;
+        result.className = "rejected";
+        return;
+      }
+      let state = dfa.start;
+      word.forEach((symbol) => { state = dfa.transitions[state][symbol]; });
+      const accepted = dfa.accepting.has(state);
+      result.textContent = accepted
+        ? `Reč je prihvaćena (završno stanje q${state}).`
+        : `Reč je odbijena (stanje q${state} nije završno).`;
+      result.className = accepted ? "accepted" : "rejected";
+    }
+
+    document.getElementById("convert-button").addEventListener("click", convert);
+    document.getElementById("regex-input").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") convert();
+    });
+    document.querySelectorAll(".example").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.getElementById("regex-input").value = button.dataset.regex;
+        convert();
+      });
+    });
+    convert();
+  </script>
+</body>
+</html>
